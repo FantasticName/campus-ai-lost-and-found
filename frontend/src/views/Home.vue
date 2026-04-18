@@ -6,13 +6,32 @@
           <el-input v-model="queryForm.itemName" placeholder="搜索物品..." clearable @keyup.enter="handleSearch" />
         </el-form-item>
         <el-form-item label="地点">
-          <el-select v-model="queryForm.location" placeholder="所有地点" clearable @change="handleSearch">
+          <el-select 
+            v-model="queryForm.location" 
+            placeholder="搜索地点..." 
+            clearable 
+            filterable 
+            allow-create 
+            default-first-option 
+            @change="handleSearch"
+          >
             <el-option label="一饭" value="一饭" />
             <el-option label="二饭" value="二饭" />
             <el-option label="图书馆" value="图书馆" />
             <el-option label="西区篮球场" value="西区篮球场" />
             <el-option label="教学楼" value="教学楼" />
           </el-select>
+        </el-form-item>
+        <el-form-item label="时间范围">
+          <el-date-picker
+            v-model="queryForm.timeRange"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            @change="handleSearch"
+          />
         </el-form-item>
         <el-form-item label="类型">
           <el-radio-group v-model="queryForm.type" @change="handleSearch">
@@ -33,7 +52,7 @@
           <el-card :body-style="{ padding: '0px' }" class="item-card" @click="viewDetail(item.id)">
             <div class="item-image-container">
               <el-image 
-                :src="item.images && item.images.length > 0 ? '/uploads/' + item.images[0] : 'https://cube.elemecdn.com/e/fd/0fc7d20532fdaf769a25683617711png.png'" 
+                :src="item.images && item.images.length > 0 ? item.images[0] : 'https://cube.elemecdn.com/e/fd/0fc7d20532fdaf769a25683617711png.png'" 
                 fit="cover" 
                 class="item-image"
               />
@@ -85,7 +104,8 @@ const cursor = ref(null)
 const queryForm = ref({
   itemName: '',
   location: '',
-  type: ''
+  type: '',
+  timeRange: []
 })
 
 const handleSearch = () => {
@@ -101,9 +121,14 @@ const loadData = async (isMore = false) => {
   try {
     const params = {
       ...queryForm.value,
+      startTime: queryForm.value.timeRange?.[0] || null,
+      endTime: queryForm.value.timeRange?.[1] || null,
       cursor: cursor.value,
       size: 12
     }
+    // 移除不需要发送到后端的 timeRange 字段
+    delete params.timeRange
+    
     const res = await getFeed(params)
     if (res.length < params.size) {
       hasMore.value = false

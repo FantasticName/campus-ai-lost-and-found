@@ -38,6 +38,7 @@ public class CommentController {
     }
 
     @GetMapping("/list/{itemId}")
+    @RequireAuth
     public Result<List<CommentVO>> listByItem(@PathVariable Long itemId) {
         List<CommentVO> comments = commentService.listCommentsByItemId(itemId);
         return Result.success(comments);

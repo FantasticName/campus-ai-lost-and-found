@@ -6,6 +6,8 @@ import io.github.fantasticname.campusailostandfound.model.dto.ItemQueryDTO;
 import io.github.fantasticname.campusailostandfound.model.vo.ItemVO;
 import io.github.fantasticname.campusailostandfound.model.dto.ItemCreateDTO;
 
+import io.github.fantasticname.campusailostandfound.model.dto.ItemUpdateDTO;
+
 import java.util.List;
 
 /**
@@ -42,6 +44,33 @@ public interface ItemService extends IService<Item> {
      * @author FantasticName
      */
     ItemVO getItemVO(Long id);
+
+    /**
+     * 获取我发布的物品
+     *
+     * @param userId 用户ID
+     * @return 物品列表
+     */
+    List<ItemVO> getMyItems(Long userId);
+
+    /**
+     * 修改物品信息
+     *
+     * @param id            物品ID
+     * @param itemUpdateDTO 修改信息
+     * @param userId        当前用户ID
+     * @return 是否成功
+     */
+    boolean updateItem(Long id, ItemUpdateDTO itemUpdateDTO, Long userId);
+
+    /**
+     * 删除物品 (软删除)
+     *
+     * @param id     物品ID
+     * @param userId 当前用户ID
+     * @return 是否成功
+     */
+    boolean deleteItem(Long id, Long userId);
     
     /**
      * 将实体转换为VO

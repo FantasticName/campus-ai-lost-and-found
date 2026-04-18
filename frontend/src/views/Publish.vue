@@ -17,7 +17,14 @@
           <el-input v-model="form.itemName" placeholder="如：校园卡、蓝色雨伞" clearable />
         </el-form-item>
         <el-form-item label="发生地点" prop="location">
-          <el-select v-model="form.location" placeholder="请选择地点" clearable>
+          <el-select 
+            v-model="form.location" 
+            placeholder="请选择或输入地点" 
+            clearable 
+            filterable 
+            allow-create
+            default-first-option
+          >
             <el-option label="一饭" value="一饭" />
             <el-option label="二饭" value="二饭" />
             <el-option label="图书馆" value="图书馆" />

@@ -5,7 +5,7 @@
         <el-card class="image-card">
           <el-carousel height="400px" v-if="item.images && item.images.length > 0">
             <el-carousel-item v-for="(img, index) in item.images" :key="index">
-              <el-image :src="'/uploads/' + img" fit="contain" style="width: 100%; height: 100%" />
+              <el-image :src="img" fit="contain" style="width: 100%; height: 100%" />
             </el-carousel-item>
           </el-carousel>
           <el-empty v-else description="暂无图片" />

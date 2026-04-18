@@ -22,6 +22,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -185,6 +187,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
      * @author FantasticName
      */
     @Override
+    @Caching(evict = {
+            @CacheEvict(value = "itemDetail", allEntries = true),
+            @CacheEvict(value = "itemFeed", allEntries = true)
+    })
     public UserVO updateProfile(UserUpdateDTO userUpdateDTO) {
         User loginUser = UserContext.get();
         if (loginUser == null) {
@@ -252,6 +258,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
      * @author FantasticName
      */
     @Override
+    @Caching(evict = {
+            @CacheEvict(value = "itemDetail", allEntries = true),
+            @CacheEvict(value = "itemFeed", allEntries = true)
+    })
     public String uploadAvatar(MultipartFile file, Long userId) {
         log.info("上传头像开始: userId={}", userId);
         String avatarUrl = FileUtil.uploadFile(file);

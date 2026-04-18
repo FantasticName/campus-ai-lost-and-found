@@ -106,11 +106,13 @@
 - **URL**: `/feed`
 - **Method**: `GET`
 - **参数**: `ItemQueryDTO` (Query)
-  - `type`: Integer
+  - `type`: Integer (0-丢失, 1-捡到)
   - `location`: String
   - `itemName`: String
-  - `cursor`: Long (游标，上一条数据的时间戳)
-  - `size`: Integer (每页数量)
+  - `startTime`: LocalDateTime (起始时间)
+  - `endTime`: LocalDateTime (结束时间)
+  - `cursor`: LocalDateTime (游标，上一条数据的创建时间)
+  - `size`: Integer (每页数量，默认10，最大50)
 - **返回**: `Result<List<ItemVO>>`
 
 ### 3.3 获取详情
@@ -118,7 +120,36 @@
 - **URL**: `/{id}`
 - **Method**: `GET`
 - **参数**: `id` (路径参数)
+- **注意**: 接口已集成布隆过滤器防止穿透，互斥锁防止击穿
 - **返回**: `Result<ItemVO>`
+
+### 3.4 获取我发布的物品
+
+- **URL**: `/my`
+- **Method**: `GET`
+- **鉴权**: 需要登录
+- **返回**: `Result<List<ItemVO>>` (按时间倒序)
+
+### 3.5 修改物品信息
+
+- **URL**: `/{id}`
+- **Method**: `PUT`
+- **鉴权**: 需要登录（仅发布者可修改）
+- **参数**: `ItemUpdateDTO` (JSON)
+  - `itemName`: String
+  - `location`: String
+  - `time`: LocalDateTime
+  - `description`: String
+  - `images`: List<String>
+  - `type`: Integer
+- **返回**: `Result<Boolean>`
+
+### 3.6 删除物品 (软删除)
+
+- **URL**: `/{id}`
+- **Method**: `DELETE`
+- **鉴权**: 需要登录（仅发布者可删除）
+- **返回**: `Result<Boolean>`
 
 ***
 

@@ -15,7 +15,8 @@
         <template v-else>
           <el-sub-menu index="user">
             <template #title>{{ userStore.userInfo?.nickname || '个人中心' }}</template>
-            <el-menu-item index="/profile">个人中心</el-menu-item>
+            <el-menu-item index="/profile">个人资料</el-menu-item>
+            <el-menu-item index="/my-items">我的发布</el-menu-item>
             <el-menu-item v-if="userStore.userInfo?.role === 'admin'" index="/admin">管理后台</el-menu-item>
             <el-menu-item @click="handleLogout">退出登录</el-menu-item>
           </el-sub-menu>

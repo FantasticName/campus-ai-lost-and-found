@@ -9,6 +9,7 @@ import io.github.fantasticname.campusailostandfound.model.entity.User;
 import io.github.fantasticname.campusailostandfound.model.vo.ItemVO;
 import io.github.fantasticname.campusailostandfound.service.ItemService;
 import io.github.fantasticname.campusailostandfound.service.UserService;
+import io.github.fantasticname.campusailostandfound.model.dto.ItemUpdateDTO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -41,6 +42,30 @@ public class ItemController {
     public Result<List<ItemVO>> getFeed(ItemQueryDTO queryDTO) {
         List<ItemVO> feed = itemService.queryFeed(queryDTO);
         return Result.success(feed);
+    }
+
+    @GetMapping("/my")
+    @RequireAuth
+    public Result<List<ItemVO>> getMyItems() {
+        Long userId = UserContext.getUserId();
+        List<ItemVO> myItems = itemService.getMyItems(userId);
+        return Result.success(myItems);
+    }
+
+    @PutMapping("/{id}")
+    @RequireAuth
+    public Result<Boolean> updateItem(@PathVariable Long id, @RequestBody ItemUpdateDTO itemUpdateDTO) {
+        Long userId = UserContext.getUserId();
+        boolean result = itemService.updateItem(id, itemUpdateDTO, userId);
+        return Result.success(result);
+    }
+
+    @DeleteMapping("/{id}")
+    @RequireAuth
+    public Result<Boolean> deleteItem(@PathVariable Long id) {
+        Long userId = UserContext.getUserId();
+        boolean result = itemService.deleteItem(id, userId);
+        return Result.success(result);
     }
 
     @GetMapping("/{id}")

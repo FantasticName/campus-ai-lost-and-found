@@ -9,8 +9,9 @@ export const publishItem = (data, submitToken) => {
 }
 
 export const getFeed = (params) => request.get('/item/feed', { params })
+export const getMyItems = () => request.get('/item/my')
 export const getItemDetail = (id) => request.get(`/item/${id}`)
-export const updateItem = (id, data) => request.post(`/item/update/${id}`, data)
+export const updateItem = (id, data) => request.put(`/item/${id}`, data)
 export const deleteItem = (id) => request.delete(`/item/${id}`)
 
 export const getSubmitToken = (businessType) => 
