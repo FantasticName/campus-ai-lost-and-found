@@ -7,6 +7,13 @@ server:
     include-exception: false
 
 spring:
+  ai:
+    openai:
+      api-key: ${ARK_API_KEY:你的ARK_API_KEY}
+      base-url: https://ark.cn-beijing.volces.com/api/v3
+      chat:
+        options:
+          model: ep-20260419050820-kjcrm
   servlet:
     multipart:
       max-file-size: 20MB      # 单个文件最大大小
@@ -51,13 +58,10 @@ jwt:
   expire: 604800 # 7 days
 
 ai:
-  enabled: false
-  provider: deepseek
-  api-key: ${AI_API_KEY:}
-  base-url: https://api.deepseek.com/v1
-  model:
-    chat: deepseek-chat
-    vision: glm-4v-flash
+  enabled: ${AI_ENABLED:false}
+  provider: volcengine
+  api-key: ${ARK_API_KEY:}
+  model-id: ${ARK_MODEL_ID:ep-20260419050820-kjcrm}
   timeout: 30000
   rate-limit:
     daily-calls: 20

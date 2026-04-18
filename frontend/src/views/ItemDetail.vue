@@ -3,8 +3,12 @@
     <el-row :gutter="40" v-if="item">
       <el-col :span="12">
         <el-card class="image-card">
-          <el-carousel height="400px" v-if="item.images && item.images.length > 0">
-            <el-carousel-item v-for="(img, index) in item.images" :key="index">
+          <el-carousel 
+            v-if="item.images && item.images.filter(img => img).length > 0" 
+            :key="item.id"
+            height="400px"
+          >
+            <el-carousel-item v-for="(img, idx) in [...new Set(item.images.filter(img => img))]" :key="img + idx">
               <el-image :src="img" fit="contain" style="width: 100%; height: 100%" />
             </el-carousel-item>
           </el-carousel>
@@ -30,10 +34,17 @@
           </el-descriptions-item>
           <el-descriptions-item label="发生时间">{{ formatDate(item.time) }}</el-descriptions-item>
           <el-descriptions-item label="详细描述">{{ item.description || '暂无描述' }}</el-descriptions-item>
-          <el-descriptions-item label="AI 自动生成描述" v-if="item.aiDescription">
-            <div class="ai-desc">
-              <p>{{ item.aiDescription }}</p>
-              <el-tag size="small" type="info">AI 分类: {{ item.aiCategory }}</el-tag>
+          <el-descriptions-item label="AI 辅助描述">
+            <div v-if="item.aiDescription" class="ai-desc-container">
+              <div class="ai-content">{{ item.aiDescription }}</div>
+              <el-button type="primary" size="small" link class="mt-5" @click="handleAiDescribe" :loading="aiLoading">
+                重新生成 AI 描述
+              </el-button>
+            </div>
+            <div v-else>
+              <el-button type="primary" size="small" @click="handleAiDescribe" :loading="aiLoading">
+                生成 AI 详细描述
+              </el-button>
             </div>
           </el-descriptions-item>
         </el-descriptions>
@@ -107,7 +118,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getItemDetail, getSubmitToken } from '../api/item'
+import { getItemDetail, getSubmitToken, generateAiDescription } from '../api/item'
 import { getCommentList, publishComment, submitReport } from '../api/comment'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -116,6 +127,7 @@ const router = useRouter()
 const item = ref(null)
 const comments = ref([])
 const loading = ref(false)
+const aiLoading = ref(false)
 const newComment = ref('')
 
 const reportVisible = ref(false)
@@ -135,6 +147,19 @@ const loadData = async () => {
     console.error(e)
   } finally {
     loading.value = false
+  }
+}
+
+const handleAiDescribe = async () => {
+  aiLoading.value = true
+  try {
+    const res = await generateAiDescription(item.value.id)
+    item.value.aiDescription = res
+    ElMessage.success('AI 描述生成成功')
+  } catch (e) {
+    console.error(e)
+  } finally {
+    aiLoading.value = false
   }
 }
 
@@ -201,12 +226,32 @@ onMounted(() => {
 
 <style scoped>
 .detail-container {
-  max-width: 1000px;
-  margin: 0 auto;
-  background-color: #fff;
-  padding: 40px;
-  border-radius: 8px;
-  box-shadow: 0 2px 12px 0 rgba(0,0,0,0.1);
+  max-width: 1200px;
+  margin: 40px auto;
+  padding: 0 20px;
+}
+.image-card {
+  height: 400px;
+}
+.image-card :deep(.el-image) {
+  width: 100%;
+  height: 100%;
+}
+.image-card :deep(.el-image__inner) {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+}
+.ai-desc-container {
+  background-color: #f8f9fa;
+  padding: 10px;
+  border-radius: 4px;
+  border-left: 4px solid #409eff;
+}
+.ai-content {
+  color: #606266;
+  line-height: 1.6;
+  font-style: italic;
 }
 .title {
   font-size: 28px;

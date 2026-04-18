@@ -16,12 +16,12 @@ import io.github.fantasticname.campusailostandfound.model.entity.User;
 import io.github.fantasticname.campusailostandfound.model.vo.ItemVO;
 import io.github.fantasticname.campusailostandfound.service.ItemService;
 import io.github.fantasticname.campusailostandfound.service.UserService;
+import io.github.fantasticname.campusailostandfound.service.ai.AiService;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -48,6 +48,9 @@ public class ItemServiceImpl extends ServiceImpl<ItemMapper, Item> implements It
 
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
+
+    @Autowired
+    private AiService aiService;
 
     // 用于空值缓存的特殊标记，防止缓存穿透。
     private static final String NULL_ITEM_PLACEHOLDER = "NULL_ITEM";
@@ -360,6 +363,51 @@ public class ItemServiceImpl extends ServiceImpl<ItemMapper, Item> implements It
             return "PONG".equalsIgnoreCase(ping);
         } catch (Exception e) {
             return false;
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public String generateAiDescription(Long id) {
+        log.info("开始生成 AI 物品描述: id={}", id);
+        Item item = this.getById(id);
+        if (item == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND_ERROR);
+        }
+
+        // 构建 Prompt 文本
+        String userDescription = StringUtils.isNotBlank(item.getDescription()) ? item.getDescription() : "无详细描述";
+        
+        // 获取第一张图片路径 (如果有)
+        String imagePath = null;
+        if (StringUtils.isNotBlank(item.getImages())) {
+            List<String> images = JSON.parseArray(item.getImages(), String.class);
+            if (images != null && !images.isEmpty()) {
+                imagePath = images.get(0);
+            }
+        }
+
+        try {
+            // 调用 AI 服务
+            String aiResult = aiService.generateDescription(
+                item.getItemName(), 
+                item.getLocation(), 
+                userDescription, 
+                imagePath
+            );
+            
+            // 更新数据库
+            item.setAiDescription(aiResult);
+            this.updateById(item);
+            
+            // 清除缓存
+            deleteCacheAfterCommit(id);
+            
+            log.info("AI 物品描述生成成功: id={}", id);
+            return aiResult;
+        } catch (Exception e) {
+            log.error("AI 物品描述生成失败: id={}", id, e);
+            throw new BusinessException(ErrorCode.SYSTEM_ERROR, "AI 服务暂不可用，请稍后重试");
         }
     }
 

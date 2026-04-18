@@ -73,4 +73,12 @@ public class ItemController {
         ItemVO itemVO = itemService.getItemVO(id);
         return Result.success(itemVO);
     }
+
+    @PostMapping("/ai-describe/{id}")
+    @RequireAuth
+    @io.github.fantasticname.campusailostandfound.annotation.AiRateLimit
+    public Result<String> generateAiDescription(@PathVariable Long id) {
+        String description = itemService.generateAiDescription(id);
+        return Result.success(description);
+    }
 }

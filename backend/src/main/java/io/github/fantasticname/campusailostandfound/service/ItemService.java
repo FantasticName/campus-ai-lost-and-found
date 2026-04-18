@@ -73,6 +73,14 @@ public interface ItemService extends IService<Item> {
     boolean deleteItem(Long id, Long userId);
     
     /**
+     * 生成 AI 物品描述
+     *
+     * @param id 物品ID
+     * @return AI 生成的描述
+     */
+    String generateAiDescription(Long id);
+
+    /**
      * 将实体转换为VO
      *
      * @param item 物品实体

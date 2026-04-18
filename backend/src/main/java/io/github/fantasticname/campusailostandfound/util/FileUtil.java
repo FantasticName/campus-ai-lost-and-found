@@ -29,6 +29,10 @@ public class FileUtil {
      */
     private static final String UPLOAD_DIR = System.getProperty("user.dir") + File.separator + "uploads" + File.separator;
 
+    public static String getUploadDir() {
+        return UPLOAD_DIR;
+    }
+
     /**
      * Nginx 访问前缀
      */

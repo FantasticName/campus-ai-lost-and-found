@@ -14,18 +14,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class AiProperties {
     private boolean enabled = false;
-    private String provider = "deepseek";
+    private String provider = "volcengine";
     private String apiKey;
-    private String baseUrl;
-    private ModelConfig model = new ModelConfig();
+    private String modelId;
     private int timeout = 30000;
     private RateLimit rateLimit = new RateLimit();
-    
-    @Data
-    public static class ModelConfig {
-        private String chat;
-        private String vision;
-    }
     
     @Data
     public static class RateLimit {

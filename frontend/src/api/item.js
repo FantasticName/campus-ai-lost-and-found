@@ -13,6 +13,7 @@ export const getMyItems = () => request.get('/item/my')
 export const getItemDetail = (id) => request.get(`/item/${id}`)
 export const updateItem = (id, data) => request.put(`/item/${id}`, data)
 export const deleteItem = (id) => request.delete(`/item/${id}`)
+export const generateAiDescription = (id) => request.post(`/item/ai-describe/${id}`)
 
 export const getSubmitToken = (businessType) => 
   request.get('/token/get', { params: { businessType } })
