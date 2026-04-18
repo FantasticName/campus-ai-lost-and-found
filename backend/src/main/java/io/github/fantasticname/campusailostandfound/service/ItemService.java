@@ -1,0 +1,54 @@
+package io.github.fantasticname.campusailostandfound.service;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import io.github.fantasticname.campusailostandfound.model.entity.Item;
+import io.github.fantasticname.campusailostandfound.model.dto.ItemQueryDTO;
+import io.github.fantasticname.campusailostandfound.model.vo.ItemVO;
+import io.github.fantasticname.campusailostandfound.model.dto.ItemCreateDTO;
+
+import java.util.List;
+
+/**
+ * 失物招领信息服务接口
+ * 
+ * @author FantasticName
+ */
+public interface ItemService extends IService<Item> {
+
+    /**
+     * 发布信息
+     *
+     * @param itemCreateDTO 发布信息
+     * @param userId       用户ID
+     * @return 物品ID
+     * @author FantasticName
+     */
+    long publishItem(ItemCreateDTO itemCreateDTO, Long userId);
+
+    /**
+     * 瀑布流查询 (游标分页)
+     *
+     * @param queryDTO 查询条件
+     * @return 物品列表视图
+     * @author FantasticName
+     */
+    List<ItemVO> queryFeed(ItemQueryDTO queryDTO);
+
+    /**
+     * 获取物品详情
+     *
+     * @param id 物品ID
+     * @return 物品视图
+     * @author FantasticName
+     */
+    ItemVO getItemVO(Long id);
+    
+    /**
+     * 将实体转换为VO
+     *
+     * @param item 物品实体
+     * @return 物品视图
+     * @author FantasticName
+     */
+    ItemVO convertToVO(Item item);
+}

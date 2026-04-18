@@ -1,0 +1,65 @@
+# application.yml
+server:
+  error:
+    include-message: always          # 保留友好提示信息
+    include-binding-errors: never    # 不暴露字段校验细节
+    include-stacktrace: never        # 不输出堆栈
+    include-exception: false
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 20MB      # 单个文件最大大小
+      max-request-size: 20MB   # 整个请求最大大小
+
+
+  application:
+    name: campus-ai-lost-and-found
+  profiles:
+    active: dev
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DB_URL:jdbc:mysql://localhost:3306/campus_lost_found?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: 1000ms
+          block-when-exhausted: false
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      logic-delete-field: is_deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+jwt:
+  secret: ${JWT_SECRET:campus_lost_found_secret_key_1234567890}
+  expire: 604800 # 7 days
+
+ai:
+  enabled: false
+  provider: deepseek
+  api-key: ${AI_API_KEY:}
+  base-url: https://api.deepseek.com/v1
+  model:
+    chat: deepseek-chat
+    vision: glm-4v-flash
+  timeout: 30000
+  rate-limit:
+    daily-calls: 20
+
+# 日志输出配置已迁移到 logback-spring.xml
