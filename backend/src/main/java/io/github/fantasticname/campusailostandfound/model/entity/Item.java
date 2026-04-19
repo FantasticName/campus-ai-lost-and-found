@@ -56,5 +56,12 @@ public class Item extends BaseEntity {
 
     private LocalDateTime topExpireTime;
 
+    /**
+     * 置顶申请状态：0-未申请，1-申请中，2-已通过，3-已驳回
+     */
+    private Integer topApplyStatus;
+
+    private String topApplyReason;
+
     private static final long serialVersionUID = 1L;
 }

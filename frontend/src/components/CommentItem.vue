@@ -15,6 +15,15 @@
     </div>
     <div class="comment-footer mt-5">
       <el-button type="primary" link size="small" @click="$emit('reply', comment)">回复</el-button>
+      <el-button 
+        v-if="userStore.userInfo?.role === 'admin'" 
+        type="danger" 
+        link 
+        size="small" 
+        @click="$emit('delete', comment.id)"
+      >
+        删除
+      </el-button>
     </div>
     
     <!-- 递归渲染子评论 -->
@@ -25,6 +34,7 @@
         :comment="child" 
         :level="level + 1" 
         @reply="$emit('reply', $event)"
+        @delete="$emit('delete', $event)"
       />
     </div>
   </div>
@@ -32,6 +42,9 @@
 
 <script setup>
 import { defineProps, defineEmits } from 'vue'
+import { useUserStore } from '../stores/user'
+
+const userStore = useUserStore()
 
 const props = defineProps({
   comment: {
@@ -44,7 +57,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['reply'])
+const emit = defineEmits(['reply', 'delete'])
 
 const formatDate = (dateStr) => {
   if (!dateStr) return ''

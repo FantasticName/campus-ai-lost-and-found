@@ -4,6 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.hash.BloomFilter;
+import java.time.LocalDateTime;
 import com.google.common.hash.Funnels;
 import io.github.fantasticname.campusailostandfound.common.BusinessException;
 import io.github.fantasticname.campusailostandfound.common.ErrorCode;
@@ -439,5 +440,56 @@ public class ItemServiceImpl extends ServiceImpl<ItemMapper, Item> implements It
         }
         
         return itemVO;
+    }
+
+    @Override
+    public com.baomidou.mybatisplus.extension.plugins.pagination.Page<Item> listItemsByPage(int current, int size) {
+        LambdaQueryWrapper<Item> idQuery = new LambdaQueryWrapper<>();
+        idQuery.select(Item::getId).orderByDesc(Item::getCreateTime);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<Item> idPage = this.page(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(current, size), idQuery);
+        
+        java.util.List<Long> ids = idPage.getRecords().stream().map(Item::getId).collect(java.util.stream.Collectors.toList());
+        
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<Item> resultPage = new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(current, size, idPage.getTotal());
+        if (!ids.isEmpty()) {
+            resultPage.setRecords(this.listByIds(ids));
+        }
+        return resultPage;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean applyTop(Long id, Long userId, String reason) {
+        Item item = this.getById(id);
+        if (item == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND_ERROR);
+        }
+        if (!item.getUserId().equals(userId)) {
+            throw new BusinessException(ErrorCode.NO_AUTH_ERROR);
+        }
+        item.setTopApplyStatus(1); // 申请中
+        item.setTopApplyReason(reason);
+        return this.updateById(item);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean auditTop(Long id, Integer status) {
+        Item item = this.getById(id);
+        if (item == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND_ERROR);
+        }
+        item.setTopApplyStatus(status);
+        if (status == 2) { // 通过
+            item.setIsTop(1);
+            item.setTopExpireTime(LocalDateTime.now().plusHours(24));
+        } else {
+            item.setIsTop(0);
+        }
+        boolean result = this.updateById(item);
+        if (result) {
+            deleteCacheAfterCommit(id);
+        }
+        return result;
     }
 }

@@ -7,10 +7,7 @@ import io.github.fantasticname.campusailostandfound.model.entity.Item;
 import io.github.fantasticname.campusailostandfound.model.entity.Report;
 import io.github.fantasticname.campusailostandfound.model.entity.User;
 import io.github.fantasticname.campusailostandfound.model.vo.UserVO;
-import io.github.fantasticname.campusailostandfound.service.ItemService;
-import io.github.fantasticname.campusailostandfound.service.ReportService;
-import io.github.fantasticname.campusailostandfound.service.StatisticsService;
-import io.github.fantasticname.campusailostandfound.service.UserService;
+import io.github.fantasticname.campusailostandfound.service.*;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,38 +39,21 @@ public class AdminController {
     @Autowired
     private StatisticsService statisticsService;
 
+    @Autowired
+    private CommentService commentService;
+
     /**
      * 用户列表 (子查询延迟关联思想实现)
      */
     @GetMapping("/user/page")
     public Result<Page<UserVO>> listUsers(@RequestParam(defaultValue = "1") int current, 
                                           @RequestParam(defaultValue = "10") int size) {
-        // 1. 先查出符合条件的 ID (子查询思想)
-        LambdaQueryWrapper<User> idQuery = new LambdaQueryWrapper<>();
-        idQuery.select(User::getId).orderByDesc(User::getCreateTime);
-        Page<User> idPage = userService.page(new Page<>(current, size), idQuery);
-        
-        List<Long> ids = idPage.getRecords().stream().map(User::getId).collect(Collectors.toList());
-        
-        // 2. 根据 ID 查出完整信息 (延迟关联)
-        Page<UserVO> resultPage = new Page<>(current, size, idPage.getTotal());
-        if (ids.isEmpty()) {
-            return Result.success(resultPage);
-        }
-        
-        List<User> users = userService.listByIds(ids);
-        List<UserVO> userVOs = users.stream().map(userService::getUserVO).collect(Collectors.toList());
-        resultPage.setRecords(userVOs);
-        
-        return Result.success(resultPage);
+        return Result.success(userService.listUsersByPage(current, size));
     }
 
     @PostMapping("/user/ban")
     public Result<Boolean> banUser(@RequestParam Long userId, @RequestParam Integer status) {
-        User user = new User();
-        user.setId(userId);
-        user.setStatus(status); // 详见 UserConstant
-        return Result.success(userService.updateById(user));
+        return Result.success(userService.banUser(userId, status));
     }
 
     /**
@@ -82,17 +62,7 @@ public class AdminController {
     @GetMapping("/item/page")
     public Result<Page<Item>> listItems(@RequestParam(defaultValue = "1") int current, 
                                         @RequestParam(defaultValue = "10") int size) {
-        LambdaQueryWrapper<Item> idQuery = new LambdaQueryWrapper<>();
-        idQuery.select(Item::getId).orderByDesc(Item::getCreateTime);
-        Page<Item> idPage = itemService.page(new Page<>(current, size), idQuery);
-        
-        List<Long> ids = idPage.getRecords().stream().map(Item::getId).collect(Collectors.toList());
-        
-        Page<Item> resultPage = new Page<>(current, size, idPage.getTotal());
-        if (!ids.isEmpty()) {
-            resultPage.setRecords(itemService.listByIds(ids));
-        }
-        return Result.success(resultPage);
+        return Result.success(itemService.listItemsByPage(current, size));
     }
 
     @DeleteMapping("/item/{id}")
@@ -106,17 +76,77 @@ public class AdminController {
     @GetMapping("/report/page")
     public Result<Page<Report>> listReports(@RequestParam(defaultValue = "1") int current, 
                                             @RequestParam(defaultValue = "10") int size) {
-        LambdaQueryWrapper<Report> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.orderByDesc(Report::getCreateTime);
-        return Result.success(reportService.page(new Page<>(current, size), queryWrapper));
+        return Result.success(reportService.listReportsByPage(current, size));
     }
 
     @PostMapping("/report/audit")
     public Result<Boolean> auditReport(@RequestParam Long reportId, @RequestParam Integer status) {
-        Report report = new Report();
-        report.setId(reportId);
-        report.setStatus(status); // 1-通过，2-驳回
-        return Result.success(reportService.updateById(report));
+        return Result.success(reportService.auditReport(reportId, status));
+    }
+
+    /**
+     * 置顶申请列表
+     */
+    @GetMapping("/top/page")
+    public Result<Page<Item>> listTopRequests(@RequestParam(defaultValue = "1") int current, 
+                                              @RequestParam(defaultValue = "10") int size) {
+        LambdaQueryWrapper<Item> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Item::getTopApplyStatus, 1).orderByDesc(Item::getCreateTime);
+        return Result.success(itemService.page(new Page<>(current, size), queryWrapper));
+    }
+
+    /**
+     * 审核置顶申请
+     */
+    @PostMapping("/top/audit")
+    public Result<Boolean> auditTop(@RequestParam Long id, @RequestParam Integer status) {
+        return Result.success(itemService.auditTop(id, status));
+    }
+
+    /**
+     * 删除评论 (管理员)
+     */
+    @DeleteMapping("/comment/{id}")
+    public Result<Boolean> deleteComment(@PathVariable Long id) {
+        return Result.success(commentService.removeById(id));
+    }
+
+    /**
+     * 获取待处理任务数量 (消息提醒)
+     */
+    @GetMapping("/todo/count")
+    public Result<Map<String, Long>> getTodoCount() {
+        long pendingReports = reportService.count(new LambdaQueryWrapper<Report>().eq(Report::getStatus, 0));
+        long pendingTops = itemService.count(new LambdaQueryWrapper<Item>().eq(Item::getTopApplyStatus, 1));
+        
+        java.util.Map<String, Long> counts = new java.util.HashMap<>();
+        counts.put("pendingReports", pendingReports);
+        counts.put("pendingTops", pendingTops);
+        return Result.success(counts);
+    }
+
+    /**
+     * 获取用户详情 (管理员)
+     */
+    @GetMapping("/user/{id}")
+    public Result<UserVO> getUserDetail(@PathVariable Long id) {
+        User user = userService.getById(id);
+        return Result.success(userService.getUserVO(user));
+    }
+
+    /**
+     * 获取我封禁的用户列表
+     */
+    @GetMapping("/user/banned")
+    public Result<Page<UserVO>> listBannedUsers(@RequestParam(defaultValue = "1") int current, 
+                                                @RequestParam(defaultValue = "10") int size) {
+        LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(User::getStatus, UserConstant.STATUS_BAN).orderByDesc(User::getUpdateTime);
+        Page<User> userPage = userService.page(new Page<>(current, size), queryWrapper);
+        
+        Page<UserVO> resultPage = new Page<>(current, size, userPage.getTotal());
+        resultPage.setRecords(userPage.getRecords().stream().map(userService::getUserVO).collect(Collectors.toList()));
+        return Result.success(resultPage);
     }
 
     /**

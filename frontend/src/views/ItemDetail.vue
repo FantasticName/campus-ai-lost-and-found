@@ -27,9 +27,16 @@
         <el-descriptions :column="1" border class="mt-20">
           <el-descriptions-item label="发布者">
             <div class="user-info">
-              <el-avatar :size="32" :src="item.userAvatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" />
-              <span class="ml-10">{{ item.userNickname }}</span>
-              <el-button type="primary" size="small" link class="ml-20" @click="handlePrivateChat">私聊</el-button>
+              <el-avatar 
+                 :size="40" 
+                 :src="item.userAvatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" 
+                 :class="{ 'admin-pointer': userStore.userInfo?.role === 'admin' }"
+                 @click="handleAdminUserAction(item.userId, item.userNickname)"
+               />
+               <div class="ml-10">
+                 <span class="nickname">{{ item.userNickname }}</span>
+                 <el-button type="primary" size="small" link class="ml-20" @click="handlePrivateChat">私聊</el-button>
+               </div>
             </div>
           </el-descriptions-item>
           <el-descriptions-item label="发生时间">{{ formatDate(item.time) }}</el-descriptions-item>
@@ -69,6 +76,7 @@
           :key="comment.id" 
           :comment="comment" 
           @reply="replyTo"
+          @delete="handleAdminDeleteComment"
         />
       </div>
     </div>
@@ -95,11 +103,14 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getItemDetail, getSubmitToken, generateAiDescription } from '../api/item'
 import { getCommentList, publishComment, submitReport } from '../api/comment'
+import { deleteAdminComment, banUser } from '../api/admin'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import CommentItem from '../components/CommentItem.vue'
+import { useUserStore } from '../stores/user'
 
 const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 const item = ref(null)
 const comments = ref([])
 const loading = ref(false)
@@ -186,6 +197,39 @@ const handleReport = async () => {
   }
 }
 
+const handleAdminUserAction = (userId, nickname) => {
+  if (userStore.userInfo?.role !== 'admin') return
+  
+  ElMessageBox.confirm(`确定要封禁用户 "${nickname}" 吗？`, '管理员操作', {
+    confirmButtonText: '确定封禁',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(async () => {
+    try {
+      await banUser(userId, 1)
+      ElMessage.success('用户已封禁')
+    } catch (e) {
+      console.error(e)
+    }
+  }).catch(() => {})
+}
+
+const handleAdminDeleteComment = async (commentId) => {
+  ElMessageBox.confirm('确定要删除这条评论吗？', '管理员操作', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(async () => {
+    try {
+      await deleteAdminComment(commentId)
+      ElMessage.success('评论已删除')
+      await loadData()
+    } catch (e) {
+      console.error(e)
+    }
+  }).catch(() => {})
+}
+
 const handlePrivateChat = () => {
   ElMessage.info('私聊功能开发中，请关注后续更新 (WebSocket)')
 }
@@ -241,4 +285,5 @@ onMounted(() => {
 .mt-40 { margin-top: 40px; }
 .user-info { display: flex; align-items: center; }
 .ai-desc { color: #409eff; font-style: italic; }
+.admin-pointer { cursor: pointer; border: 2px solid #f56c6c; border-radius: 50%; }
 </style>

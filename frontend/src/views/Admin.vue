@@ -1,7 +1,7 @@
 <template>
   <div class="admin-container">
     <el-row :gutter="20" class="statistics-row">
-      <el-col :span="6" v-for="(val, key) in statistics" :key="key">
+      <el-col :span="6" v-for="(val, key) in stats" :key="key">
         <el-card shadow="hover">
           <template #header>
             <div class="card-header">
@@ -30,6 +30,7 @@
           </el-table-column>
           <el-table-column label="操作">
             <template #default="{ row }">
+              <el-button type="primary" size="small" @click="showUserDetail(row)">查看详情</el-button>
               <el-button 
                 v-if="row.status === 0" 
                 type="danger" 
@@ -86,6 +87,10 @@
       </el-tab-pane>
 
       <el-tab-pane label="举报审核" name="reports">
+        <template #label>
+          <span>举报审核</span>
+          <el-badge v-if="todoCount.pendingReports > 0" :value="todoCount.pendingReports" class="ml-5" />
+        </template>
         <el-table :data="reportPage.records" border stripe v-loading="loading">
           <el-table-column prop="id" label="ID" width="80" />
           <el-table-column prop="itemId" label="物品ID" />
@@ -99,10 +104,9 @@
           </el-table-column>
           <el-table-column label="操作">
             <template #default="{ row }">
-              <template v-if="row.status === 0">
-                <el-button type="success" size="small" @click="handleAuditReport(row.id, 1)">通过</el-button>
-                <el-button type="danger" size="small" @click="handleAuditReport(row.id, 2)">驳回</el-button>
-              </template>
+              <el-button type="primary" size="small" @click="showReportDetail(row)">查看详情</el-button>
+              <el-button v-if="row.status === 0" type="success" size="small" @click="handleAuditReport(row.id, 1)">通过</el-button>
+              <el-button v-if="row.status === 0" type="danger" size="small" @click="handleAuditReport(row.id, 2)">驳回</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -115,22 +119,145 @@
           @current-change="handleReportPageChange"
         />
       </el-tab-pane>
+
+      <el-tab-pane name="topRequests">
+        <template #label>
+          <span>置顶申请</span>
+          <el-badge v-if="todoCount.pendingTops > 0" :value="todoCount.pendingTops" class="ml-5" />
+        </template>
+        <el-table :data="topRequestPage.records" border stripe v-loading="loading">
+          <el-table-column prop="id" label="ID" width="80" />
+          <el-table-column prop="itemName" label="物品名称" />
+          <el-table-column prop="topApplyReason" label="申请理由" />
+          <el-table-column prop="createTime" label="申请时间" />
+          <el-table-column label="操作">
+            <template #default="{ row }">
+              <el-button type="success" size="small" @click="handleAuditTop(row.id, 2)">通过</el-button>
+              <el-button type="danger" size="small" @click="handleAuditTop(row.id, 3)">驳回</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        <el-pagination
+          class="mt-20"
+          background
+          layout="prev, pager, next"
+          :total="topRequestPage.total"
+          :page-size="topRequestPage.size"
+          @current-change="handleTopPageChange"
+        />
+      </el-tab-pane>
+
+      <el-tab-pane label="已封禁用户" name="banned">
+        <el-table :data="bannedPage.records" border stripe v-loading="loading">
+          <el-table-column prop="id" label="ID" width="80" />
+          <el-table-column prop="username" label="用户名" />
+          <el-table-column prop="nickname" label="昵称" />
+          <el-table-column prop="updateTime" label="封禁时间" />
+          <el-table-column label="操作">
+            <template #default="{ row }">
+              <el-button type="success" size="small" @click="handleBanUser(row.id, 0)">解封</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        <el-pagination
+          class="mt-20"
+          background
+          layout="prev, pager, next"
+          :total="bannedPage.total"
+          :page-size="bannedPage.size"
+          @current-change="handleBannedPageChange"
+        />
+      </el-tab-pane>
     </el-tabs>
+
+    <!-- 举报详情对话框 -->
+    <el-dialog v-model="reportDetailVisible" title="举报详情" width="500px">
+      <div v-if="currentReport">
+        <p><strong>举报ID:</strong> {{ currentReport.id }}</p>
+        <p><strong>举报原因:</strong> {{ currentReport.reason }}</p>
+        <p><strong>举报时间:</strong> {{ currentReport.createTime }}</p>
+        <el-divider />
+        <div class="mt-20">
+          <el-link type="primary" :href="'/item/' + currentReport.itemId" target="_blank">
+            点击跳转到关联物品详情页
+          </el-link>
+        </div>
+      </div>
+    </el-dialog>
+
+    <!-- 用户详情对话框 -->
+    <el-dialog v-model="userDetailVisible" title="用户详情" width="500px">
+      <div v-if="currentUser">
+        <div class="user-detail-header">
+          <el-avatar :size="64" :src="currentUser.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" />
+          <div class="ml-20">
+            <h3>{{ currentUser.nickname }}</h3>
+            <p>用户名: {{ currentUser.username }}</p>
+          </div>
+        </div>
+        <div class="mt-20">
+          <p><strong>邮箱:</strong> {{ currentUser.email || '未绑定' }}</p>
+          <p><strong>手机:</strong> {{ currentUser.phone || '未绑定' }}</p>
+          <p><strong>注册时间:</strong> {{ currentUser.createTime }}</p>
+          <p><strong>账号状态:</strong> 
+            <el-tag :type="currentUser.status === 0 ? 'success' : 'danger'">
+              {{ currentUser.status === 0 ? '正常' : '已封禁' }}
+            </el-tag>
+          </p>
+        </div>
+        <div class="mt-20 text-center">
+          <el-button 
+            v-if="currentUser.status === 0" 
+            type="danger" 
+            @click="handleBanUser(currentUser.id, 1)"
+          >
+            封禁该用户
+          </el-button>
+          <el-button 
+            v-else 
+            type="success" 
+            @click="handleBanUser(currentUser.id, 0)"
+          >
+            解封该用户
+          </el-button>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, reactive } from 'vue'
-import { getStatistics, getUserPage, banUser, getItemPage, deleteAdminItem, getReportPage, auditReport } from '../api/admin'
+import { ref, onMounted, reactive, watch } from 'vue'
+import { 
+  getUserPage, 
+  banUser, 
+  getItemPage, 
+  deleteAdminItem, 
+  getReportPage, 
+  auditReport, 
+  getStatistics,
+  getTodoCount,
+  getTopRequestPage,
+  auditTopRequest,
+  getBannedUserPage
+} from '../api/admin'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const activeTab = ref('users')
-const statistics = ref({})
 const loading = ref(false)
+const todoCount = reactive({ pendingReports: 0, pendingTops: 0 })
+const stats = ref({})
 
 const userPage = reactive({ records: [], total: 0, current: 1, size: 10 })
 const itemPage = reactive({ records: [], total: 0, current: 1, size: 10 })
 const reportPage = reactive({ records: [], total: 0, current: 1, size: 10 })
+const topRequestPage = reactive({ records: [], total: 0, current: 1, size: 10 })
+const bannedPage = reactive({ records: [], total: 0, current: 1, size: 10 })
+
+const reportDetailVisible = ref(false)
+const currentReport = ref(null)
+const userDetailVisible = ref(false)
+const currentUser = ref(null)
 
 const translateStatKey = (key) => {
   const map = {
@@ -141,84 +268,115 @@ const translateStatKey = (key) => {
   return map[key] || key
 }
 
-const loadStatistics = async () => {
-  const res = await getStatistics()
-  statistics.value = res
-}
-
-const loadUsers = async () => {
+const fetchData = async () => {
   loading.value = true
   try {
-    const res = await getUserPage({ current: userPage.current, size: userPage.size })
-    userPage.records = res.records
-    userPage.total = res.total
+    fetchTodoCount()
+    stats.value = await getStatistics() // 顶部统计数据始终更新
+    
+    if (activeTab.value === 'users') {
+      const res = await getUserPage({ current: userPage.current, size: userPage.size })
+      Object.assign(userPage, res)
+    } else if (activeTab.value === 'items') {
+      const res = await getItemPage({ current: itemPage.current, size: itemPage.size })
+      Object.assign(itemPage, res)
+    } else if (activeTab.value === 'reports') {
+      const res = await getReportPage({ current: reportPage.current, size: reportPage.size })
+      Object.assign(reportPage, res)
+    } else if (activeTab.value === 'topRequests') {
+      const res = await getTopRequestPage({ current: topRequestPage.current, size: topRequestPage.size })
+      Object.assign(topRequestPage, res)
+    } else if (activeTab.value === 'banned') {
+      const res = await getBannedUserPage({ current: bannedPage.current, size: bannedPage.size })
+      Object.assign(bannedPage, res)
+    }
+  } catch (e) {
+    console.error(e)
   } finally {
     loading.value = false
   }
 }
 
-const loadItems = async () => {
-  loading.value = true
+const fetchTodoCount = async () => {
   try {
-    const res = await getItemPage({ current: itemPage.current, size: itemPage.size })
-    itemPage.records = res.records
-    itemPage.total = res.total
-  } finally {
-    loading.value = false
-  }
-}
-
-const loadReports = async () => {
-  loading.value = true
-  try {
-    const res = await getReportPage({ current: reportPage.current, size: reportPage.size })
-    reportPage.records = res.records
-    reportPage.total = res.total
-  } finally {
-    loading.value = false
+    const res = await getTodoCount()
+    Object.assign(todoCount, res)
+  } catch (e) {
+    console.error(e)
   }
 }
 
 const handleUserPageChange = (val) => {
   userPage.current = val
-  loadUsers()
+  fetchData()
 }
 
 const handleItemPageChange = (val) => {
   itemPage.current = val
-  loadItems()
+  fetchData()
 }
 
 const handleReportPageChange = (val) => {
   reportPage.current = val
-  loadReports()
+  fetchData()
+}
+
+const handleAuditTop = async (id, status) => {
+  try {
+    await auditTopRequest(id, status)
+    ElMessage.success('审核完成')
+    fetchData()
+  } catch (e) {
+    console.error(e)
+  }
+}
+
+const handleTopPageChange = (val) => {
+  topRequestPage.current = val
+  fetchData()
+}
+
+const handleBannedPageChange = (val) => {
+  bannedPage.current = val
+  fetchData()
+}
+
+const showReportDetail = (report) => {
+  currentReport.value = report
+  reportDetailVisible.value = true
+}
+
+const showUserDetail = (user) => {
+  currentUser.value = user
+  userDetailVisible.value = true
 }
 
 const handleBanUser = async (userId, status) => {
   await banUser(userId, status)
   ElMessage.success(status === 1 ? '已封禁' : '已解封')
-  loadUsers()
+  fetchData()
 }
 
 const handleDeleteItem = (id) => {
   ElMessageBox.confirm('确定删除该信息吗？', '提示', { type: 'warning' }).then(async () => {
     await deleteAdminItem(id)
     ElMessage.success('已删除')
-    loadItems()
+    fetchData()
   })
 }
 
 const handleAuditReport = async (reportId, status) => {
   await auditReport(reportId, status)
   ElMessage.success('审核完成')
-  loadReports()
+  fetchData()
 }
 
+watch(activeTab, () => {
+  fetchData()
+})
+
 onMounted(() => {
-  loadStatistics()
-  loadUsers()
-  loadItems()
-  loadReports()
+  fetchData()
 })
 </script>
 

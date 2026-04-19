@@ -24,9 +24,13 @@ public class UserVO implements Serializable {
 
     private String role;
 
+    private Integer status;
+
     private String token;
 
     private LocalDateTime createTime;
+
+    private LocalDateTime updateTime;
 
     private static final long serialVersionUID = 1L;
 
@@ -86,6 +90,14 @@ public class UserVO implements Serializable {
         this.role = role;
     }
 
+    public Integer getStatus() {
+        return status;
+    }
+
+    public void setStatus(Integer status) {
+        this.status = status;
+    }
+
     public String getToken() {
         return token;
     }
@@ -100,5 +112,13 @@ public class UserVO implements Serializable {
 
     public void setCreateTime(LocalDateTime createTime) {
         this.createTime = createTime;
+    }
+
+    public LocalDateTime getUpdateTime() {
+        return updateTime;
+    }
+
+    public void setUpdateTime(LocalDateTime updateTime) {
+        this.updateTime = updateTime;
     }
 }

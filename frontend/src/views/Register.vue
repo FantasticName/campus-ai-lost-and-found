@@ -22,6 +22,15 @@
         <el-form-item label="确认密码" prop="checkPassword">
           <el-input v-model="registerForm.checkPassword" type="password" placeholder="请再次输入密码" show-password clearable />
         </el-form-item>
+        <el-form-item label="角色" prop="role">
+          <el-radio-group v-model="registerForm.role">
+            <el-radio label="user">普通用户</el-radio>
+            <el-radio label="admin">管理员</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="registerForm.role === 'admin'" label="邀请码" prop="inviteCode">
+          <el-input v-model="registerForm.inviteCode" placeholder="请输入管理员邀请码" clearable />
+        </el-form-item>
         <el-form-item>
           <el-button type="primary" :loading="loading" @click="handleRegister" class="submit-btn">注册</el-button>
         </el-form-item>
@@ -48,7 +57,9 @@ const registerForm = reactive({
   email: '',
   phone: '',
   password: '',
-  checkPassword: ''
+  checkPassword: '',
+  role: 'user',
+  inviteCode: ''
 })
 
 const validatePass2 = (rule, value, callback) => {
@@ -80,6 +91,21 @@ const rules = {
   ],
   checkPassword: [
     { required: true, validator: validatePass2, trigger: 'blur' }
+  ],
+  role: [
+    { required: true, message: '请选择角色', trigger: 'change' }
+  ],
+  inviteCode: [
+    { 
+      validator: (rule, value, callback) => {
+        if (registerForm.role === 'admin' && !value) {
+          callback(new Error('管理员注册必须输入邀请码'))
+        } else {
+          callback()
+        }
+      }, 
+      trigger: 'blur' 
+    }
   ]
 }
 

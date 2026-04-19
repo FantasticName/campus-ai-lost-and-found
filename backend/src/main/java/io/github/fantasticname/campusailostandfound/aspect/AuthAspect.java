@@ -30,6 +30,9 @@ public class AuthAspect {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private io.github.fantasticname.campusailostandfound.service.StatisticsService statisticsService;
+
     @Around("@annotation(requireAuth) || @within(requireAuth)")
     public Object doAuth(ProceedingJoinPoint joinPoint, RequireAuth requireAuth) throws Throwable {
         
@@ -50,6 +53,9 @@ public class AuthAspect {
             
             // 存入上下文
             UserContext.set(loginUser);
+            
+            // 记录活跃用户
+            statisticsService.recordUserActivity(loginUser.getId());
 
             if (requireAuth != null) {
                 // 从方法注解中拿到的权限角色

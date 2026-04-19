@@ -80,4 +80,22 @@ public interface UserService extends IService<User> {
      * @author FantasticName
      */
     UserVO getUserVO(User user);
+
+    /**
+     * 分页查询用户 (子查询延迟关联)
+     *
+     * @param current 当前页
+     * @param size    每页大小
+     * @return 用户分页结果
+     */
+    com.baomidou.mybatisplus.extension.plugins.pagination.Page<UserVO> listUsersByPage(int current, int size);
+
+    /**
+     * 封禁/解封用户
+     *
+     * @param userId 用户ID
+     * @param status 状态
+     * @return 是否成功
+     */
+    boolean banUser(Long userId, Integer status);
 }

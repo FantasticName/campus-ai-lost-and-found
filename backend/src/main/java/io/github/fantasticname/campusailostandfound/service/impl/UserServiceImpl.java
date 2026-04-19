@@ -46,6 +46,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Autowired
     private JwtUtil jwtUtil;
 
+    @org.springframework.beans.factory.annotation.Value("${ADMIN_INVITE_CODE:}")
+    private String adminInviteCode;
+
     /**
      * 用户注册
      *
@@ -95,6 +98,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "密码格式不正确 (6-12位)");
         }
 
+        // 校验管理员邀请码
+        if (UserConstant.ADMIN_ROLE.equals(userRegisterDTO.getRole())) {
+            if (StringUtils.isBlank(adminInviteCode) || !adminInviteCode.equals(userRegisterDTO.getInviteCode())) {
+                log.warn("用户注册失败: 管理员邀请码不正确, username={}", username);
+                throw new BusinessException(ErrorCode.PARAMS_ERROR, "管理员邀请码不正确");
+            }
+        }
+
         // 3. 检查是否已注册
         synchronized (username.intern()) {
             // 条件构造器，构造where 语句
@@ -116,6 +127,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             user.setPhone(phone);
             user.setPassword(passwordEncoder.encode(password));
             user.setNickname(username);
+            if (StringUtils.isNotBlank(userRegisterDTO.getRole())) {
+                user.setRole(userRegisterDTO.getRole());
+            }
             
             // 用户信息写入数据库
             boolean saveResult = this.save(user);
@@ -386,5 +400,35 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         UserVO userVO = new UserVO();
         BeanUtils.copyProperties(user, userVO);
         return userVO;
+    }
+
+    @Override
+    public com.baomidou.mybatisplus.extension.plugins.pagination.Page<UserVO> listUsersByPage(int current, int size) {
+        // 1. 先查出符合条件的 ID (子查询思想)
+        LambdaQueryWrapper<User> idQuery = new LambdaQueryWrapper<>();
+        idQuery.select(User::getId).orderByDesc(User::getCreateTime);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<User> idPage = this.page(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(current, size), idQuery);
+        
+        java.util.List<Long> ids = idPage.getRecords().stream().map(User::getId).collect(java.util.stream.Collectors.toList());
+        
+        // 2. 根据 ID 查出完整信息 (延迟关联)
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<UserVO> resultPage = new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(current, size, idPage.getTotal());
+        if (ids.isEmpty()) {
+            return resultPage;
+        }
+        
+        java.util.List<User> users = this.listByIds(ids);
+        java.util.List<UserVO> userVOs = users.stream().map(this::getUserVO).collect(java.util.stream.Collectors.toList());
+        resultPage.setRecords(userVOs);
+        
+        return resultPage;
+    }
+
+    @Override
+    public boolean banUser(Long userId, Integer status) {
+        User user = new User();
+        user.setId(userId);
+        user.setStatus(status);
+        return this.updateById(user);
     }
 }

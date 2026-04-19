@@ -35,5 +35,9 @@ public class UserRegisterDTO implements Serializable {
     @NotBlank(message = "确认密码不能为空")
     private String checkPassword;
 
+    private String role;
+
+    private String inviteCode;
+
     private static final long serialVersionUID = 1L;
 }

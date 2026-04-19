@@ -88,4 +88,32 @@ public interface ItemService extends IService<Item> {
      * @author FantasticName
      */
     ItemVO convertToVO(Item item);
+
+    /**
+     * 管理员分页查询物品 (子查询延迟关联)
+     *
+     * @param current 当前页
+     * @param size    每页大小
+     * @return 物品分页结果
+     */
+    com.baomidou.mybatisplus.extension.plugins.pagination.Page<Item> listItemsByPage(int current, int size);
+
+    /**
+     * 用户申请置顶
+     *
+     * @param id     物品ID
+     * @param userId 用户ID
+     * @param reason 理由
+     * @return 是否成功
+     */
+    boolean applyTop(Long id, Long userId, String reason);
+
+    /**
+     * 管理员审核置顶
+     *
+     * @param id     物品ID
+     * @param status 状态 (2-通过, 3-驳回)
+     * @return 是否成功
+     */
+    boolean auditTop(Long id, Integer status);
 }

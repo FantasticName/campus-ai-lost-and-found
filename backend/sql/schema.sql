@@ -39,6 +39,8 @@ CREATE TABLE IF NOT EXISTS `item` (
     `status` TINYINT DEFAULT 0 COMMENT '状态：0-进行中，1-已找回/归还，2-已结束',
     `is_top` TINYINT DEFAULT 0 COMMENT '是否置顶：0-否，1-是',
     `top_expire_time` DATETIME DEFAULT NULL COMMENT '置顶过期时间',
+    `top_apply_status` TINYINT DEFAULT 0 COMMENT '置顶申请状态：0-未申请，1-申请中，2-已通过，3-已驳回',
+    `top_apply_reason` VARCHAR(255) DEFAULT NULL COMMENT '置顶申请理由',
     `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '是否删除：0-否，1-是',

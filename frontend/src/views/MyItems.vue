@@ -28,9 +28,18 @@
         </el-table-column>
         <el-table-column prop="location" label="地点" width="120" />
         <el-table-column prop="createTime" label="发布时间" width="180" />
-        <el-table-column label="操作" width="200">
+        <el-table-column label="操作" width="280">
           <template #default="scope">
             <el-button size="small" @click="handleEdit(scope.row)">修改</el-button>
+            <el-button 
+              size="small" 
+              type="primary" 
+              plain 
+              :disabled="scope.row.topApplyStatus === 1"
+              @click="handleApplyTop(scope.row)"
+            >
+              {{ scope.row.topApplyStatus === 1 ? '置顶审核中' : '申请置顶' }}
+            </el-button>
             <el-button size="small" type="danger" @click="handleDelete(scope.row)">删除</el-button>
           </template>
         </el-table-column>
@@ -78,7 +87,7 @@
 
 <script setup>
 import { ref, onMounted, reactive } from 'vue'
-import { getMyItems, deleteItem, updateItem } from '../api/item'
+import { getMyItems, deleteItem, updateItem, applyTop } from '../api/item'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const items = ref([])
@@ -117,6 +126,25 @@ const fetchItems = async () => {
 const handleEdit = (row) => {
   Object.assign(editForm, row)
   editDialogVisible.value = true
+}
+
+const handleApplyTop = (row) => {
+  ElMessageBox.prompt('请输入申请置顶的理由（如：物品非常重要）', '置顶申请', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    inputPlaceholder: '请输入理由...'
+  }).then(async ({ value }) => {
+    if (!value || !value.trim()) {
+      return ElMessage.warning('请输入理由')
+    }
+    try {
+      await applyTop(row.id, value)
+      ElMessage.success('申请已提交，请等待管理员审核')
+      fetchItems()
+    } catch (e) {
+      console.error(e)
+    }
+  }).catch(() => {})
 }
 
 const submitEdit = async () => {

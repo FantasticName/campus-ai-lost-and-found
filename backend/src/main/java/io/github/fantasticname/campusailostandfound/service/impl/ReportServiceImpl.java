@@ -55,4 +55,27 @@ public class ReportServiceImpl extends ServiceImpl<ReportMapper, Report> impleme
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "您已举报过该信息，请耐心等待管理员处理");
         }
     }
+
+    @Override
+    public com.baomidou.mybatisplus.extension.plugins.pagination.Page<Report> listReportsByPage(int current, int size) {
+        com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Report> idQuery = new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
+        idQuery.select(Report::getId).orderByDesc(Report::getCreateTime);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<Report> idPage = this.page(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(current, size), idQuery);
+        
+        java.util.List<Long> ids = idPage.getRecords().stream().map(Report::getId).collect(java.util.stream.Collectors.toList());
+        
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<Report> resultPage = new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(current, size, idPage.getTotal());
+        if (!ids.isEmpty()) {
+            resultPage.setRecords(this.listByIds(ids));
+        }
+        return resultPage;
+    }
+
+    @Override
+    public boolean auditReport(Long reportId, Integer status) {
+        Report report = new Report();
+        report.setId(reportId);
+        report.setStatus(status);
+        return this.updateById(report);
+    }
 }

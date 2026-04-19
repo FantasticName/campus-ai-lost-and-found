@@ -81,4 +81,11 @@ public class ItemController {
         String description = itemService.generateAiDescription(id);
         return Result.success(description);
     }
+
+    @PostMapping("/apply-top")
+    @RequireAuth
+    public Result<Boolean> applyTop(@RequestParam Long id, @RequestParam String reason) {
+        Long userId = UserContext.getUserId();
+        return Result.success(itemService.applyTop(id, userId, reason));
+    }
 }
