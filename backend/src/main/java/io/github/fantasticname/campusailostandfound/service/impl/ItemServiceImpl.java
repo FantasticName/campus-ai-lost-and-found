@@ -457,6 +457,16 @@ public class ItemServiceImpl extends ServiceImpl<ItemMapper, Item> implements It
         return resultPage;
     }
 
+
+    /**
+     * 申请置顶物品
+     *
+     * @param id 物品 ID
+     * @param userId 用户 ID
+     * @param reason 申请原因
+     * @return 是否申请成功
+     * @author FantasticName
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean applyTop(Long id, Long userId, String reason) {
@@ -467,11 +477,20 @@ public class ItemServiceImpl extends ServiceImpl<ItemMapper, Item> implements It
         if (!item.getUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.NO_AUTH_ERROR);
         }
-        item.setTopApplyStatus(1); // 申请中
+        item.setTopApplyStatus(1); // 1 = 申请中
         item.setTopApplyReason(reason);
         return this.updateById(item);
     }
 
+
+    /**
+     * 管理员审核置顶物品
+     *
+     * @param id 物品 ID
+     * @param status 审核状态 (1:通过, 2:拒绝)
+     * @return 是否审核成功
+     * @author FantasticName
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean auditTop(Long id, Integer status) {
@@ -488,6 +507,7 @@ public class ItemServiceImpl extends ServiceImpl<ItemMapper, Item> implements It
         }
         boolean result = this.updateById(item);
         if (result) {
+            // 清除缓存，确保缓存的一致性
             deleteCacheAfterCommit(id);
         }
         return result;

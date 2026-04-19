@@ -79,6 +79,7 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment> impl
         queryWrapper.eq(Comment::getItemId, itemId)
                 .orderByAsc(Comment::getCreateTime);
         
+        // 1. 一次性查出一个物品下的所有评论（包括子评论）（平铺）
         List<Comment> comments = this.list(queryWrapper);
         if (comments.isEmpty()) {
             log.info("查询评论列表结束: itemId={}, 评论为空", itemId);
@@ -104,6 +105,7 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment> impl
         
         for (CommentVO vo : allVOs) {
             if (vo.getParentId() == null || vo.getParentId() == 0) {
+                // 没有爹，直接塞进root评论列表
                 rootComments.add(vo);
             } else {
                 CommentVO parent = voMap.get(vo.getParentId());
@@ -115,7 +117,12 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment> impl
                 }
             }
         }
-        
+        /*
+        **为什么要这么写？**
+
+        - **传统写法**：先查根评论，再循环遍历去查每个根评论的子评论（**1+N 次查询**）。
+        - **高级写法**：一次性 `where item_id = ?` 查出所有评论，然后在 **Java 内存**里用 Map 做映射组装。**只查 1 次数据库**，性能天差地别。
+        */
         log.info("查询评论列表成功: itemId={}, 根评论数量={}", itemId, rootComments.size());
         return rootComments;
     }

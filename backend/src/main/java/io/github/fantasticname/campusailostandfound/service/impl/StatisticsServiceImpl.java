@@ -73,10 +73,11 @@ public class StatisticsServiceImpl implements StatisticsService {
     public void recordUserActivity(Long userId) {
         if (userId == null) return;
         String today = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        String key = USER_ACTIVITY_KEY + today;
+        String key = USER_ACTIVITY_KEY + today; //举例子 user:activity:20260419
         log.debug("记录用户活跃状态: userId={}, key={}", userId, key);
         // 使用 Bitmap 记录活跃用户
         redisTemplate.execute((RedisCallback<Object>) connection -> {
+            // 【核心】利用 Redis 的 Bitmap（位图）
             connection.stringCommands().setBit(key.getBytes(), userId, true);
             return null;
         });
@@ -95,14 +96,16 @@ public class StatisticsServiceImpl implements StatisticsService {
         if (days <= 0) return 0;
         
         LocalDate today = LocalDate.now();
+        // 拿到最近 N 天的 Key
         List<byte[]> keys = IntStream.range(0, days)
                 .mapToObj(i -> (USER_ACTIVITY_KEY + today.minusDays(i).format(DateTimeFormatter.ofPattern("yyyyMMdd"))).getBytes())
                 .collect(Collectors.toList());
 
-        // 计算多个 Bitmap 的 并集 (OR)
+        // // 【亮点】BitOp OR 运算：把多个 Bitmap 做“或”操作（只要有一天登录过就算活跃）
         long count = redisTemplate.execute((RedisCallback<Long>) connection -> {
             byte[] destKey = "user:activity:temp".getBytes();
             connection.stringCommands().bitOp(RedisStringCommands.BitOperation.OR, destKey, keys.toArray(new byte[0][0]));
+            // 统计结果 Bitmap 中有多少个 1
             return connection.stringCommands().bitCount(destKey);
         });
         log.info("查询活跃用户数成功: days={}, count={}", days, count);
