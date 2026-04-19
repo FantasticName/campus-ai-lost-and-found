@@ -58,7 +58,7 @@ jwt:
   expire: 604800 # 7 days
 
 ai:
-  enabled: ${AI_ENABLED:false}
+  enabled: true
   provider: volcengine
   api-key: ${ARK_API_KEY:}
   model-id: ${ARK_MODEL_ID:ep-20260419050820-kjcrm}

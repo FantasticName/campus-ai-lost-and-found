@@ -64,37 +64,12 @@
       </div>
 
       <div class="comment-list mt-20">
-        <div v-for="comment in comments" :key="comment.id" class="comment-item">
-          <div class="comment-header">
-            <el-avatar :size="32" :src="comment.userAvatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" />
-            <div class="ml-10">
-              <span class="nickname">{{ comment.userNickname }}</span>
-              <span class="time">{{ formatDate(comment.createTime) }}</span>
-            </div>
-          </div>
-          <div class="comment-content mt-10">
-            {{ comment.content }}
-          </div>
-          <div class="comment-footer mt-5">
-            <el-button type="primary" link size="small" @click="replyTo(comment)">回复</el-button>
-          </div>
-          
-          <!-- 子评论 (无限嵌套递归或简单两层) -->
-          <div v-if="comment.children && comment.children.length > 0" class="sub-comments mt-10 ml-40">
-            <div v-for="child in comment.children" :key="child.id" class="sub-comment-item">
-              <div class="comment-header">
-                <el-avatar :size="24" :src="child.userAvatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" />
-                <div class="ml-10">
-                  <span class="nickname">{{ child.userNickname }}</span>
-                  <span class="time">{{ formatDate(child.createTime) }}</span>
-                </div>
-              </div>
-              <div class="comment-content mt-10">
-                {{ child.content }}
-              </div>
-            </div>
-          </div>
-        </div>
+        <CommentItem 
+          v-for="comment in comments" 
+          :key="comment.id" 
+          :comment="comment" 
+          @reply="replyTo"
+        />
       </div>
     </div>
 
@@ -121,6 +96,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { getItemDetail, getSubmitToken, generateAiDescription } from '../api/item'
 import { getCommentList, publishComment, submitReport } from '../api/comment'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import CommentItem from '../components/CommentItem.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -265,11 +241,4 @@ onMounted(() => {
 .mt-40 { margin-top: 40px; }
 .user-info { display: flex; align-items: center; }
 .ai-desc { color: #409eff; font-style: italic; }
-.comment-item { border-bottom: 1px solid #ebeef5; padding: 20px 0; }
-.comment-header { display: flex; align-items: center; }
-.nickname { font-weight: bold; font-size: 14px; }
-.time { font-size: 12px; color: #909399; margin-left: 10px; }
-.comment-content { font-size: 14px; color: #303133; }
-.sub-comments { background-color: #f9f9f9; padding: 10px; border-radius: 4px; }
-.sub-comment-item { padding: 5px 0; }
 </style>
